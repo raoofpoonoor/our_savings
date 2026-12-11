@@ -47,9 +47,20 @@ svg{width:100%;height:auto;display:block}.mut{color:var(--mut);font-size:12px}
 .lr{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}.lr:last-of-type{border:0}
 .txr{text-align:right;display:flex;align-items:center;gap:10px}.x{background:#14301f12;border:0;color:var(--mut);width:28px;height:28px;border-radius:50%;cursor:pointer}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}.seg button{padding:11px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}.seg button.on{background:linear-gradient(135deg,var(--ac),var(--ac2));color:#fff;border-color:transparent;box-shadow:0 4px 14px var(--acA)}
+.qc{position:relative;overflow:hidden;height:192px;border-radius:22px;padding:14px 18px 12px;margin-bottom:14px;background:linear-gradient(135deg,#fef3c7,#fde68a 55%,#bbf7d0);border:1px solid #eab30866;box-shadow:0 6px 18px #854d0e22;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.qk{position:relative;z-index:1;font-size:12px;font-weight:700;color:#92400e;margin-bottom:9px}
+#qbody{position:relative;z-index:1;height:146px;overflow:hidden}
+.qm{font-size:13px;font-weight:500;line-height:1.55;color:#14301f}
+.qe{font-size:11.5px;margin-top:5px;color:#5b6f61;font-style:italic;line-height:1.4}
+.qa{font-size:11px;margin-top:5px;font-weight:600;color:#92400e}
+.qin{animation:qin .7s cubic-bezier(.2,.8,.2,1)}
+.qout{animation:qout .35s ease-in forwards}
+@keyframes qin{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+@keyframes qout{to{opacity:0;transform:translateY(-12px)}}
+@media (prefers-reduced-motion:reduce){.qin,.qout{animation:none}}
 </style></head><body><div id="bgf"></div><div id="app"></div>
 <script>
-const START='2026-12-10',TARGET=200000,RATE_DEF=23;
+const START='2026-12-10',TARGET=212683,RATE_DEF=23;
 const M={
  d:{t:'c',k:'paid',sk:'st2D',N:365,base:1,c:'₹',loc:'en-IN',unit:'Day',units:'days',step:'day',now:'Today',ac:'#16a34a',ac2:'#4ade80',tab:['Daily INR','Savings','🌅'],title:'Daily INR Savings (365 Days Challenge)',sub:'Day N → ₹N  ·  ₹1 to ₹365',q:''},
  x:{t:'c',k:'paidX',sk:'st2X',N:52,base:50,c:'₹',loc:'en-IN',unit:'Week',units:'weeks',step:'week',now:'This week',ac:'#7c3aed',ac2:'#c084fc',tab:['Weekly INR','Savings','📆'],title:'Weekly INR Savings',sub:'Week N → ₹N × 50  ·  ₹50 to ₹2,600',q:'t=x&'},
@@ -83,8 +94,8 @@ async function call(m,q){const r=await fetch(url+'?'+M[m].q+q),j=await r.json();
 async function callG(t,q){const r=await fetch(url+'?t='+t+'&'+q),j=await r.json();if(j.error)throw new Error(j.error);return j}
 const bad='Sync failed. Check your internet connection and try again.';
 async function pull(m){if(!url)return;try{msg('Syncing…');
- if(m==='u'){for(const t of U.filter(x=>!x.sent)){await call('u',`action=add&id=${t.id}&date=${t.date}&type=${t.type}&amt=${t.amt}&cat=${encodeURIComponent(t.cat)}&note=${encodeURIComponent(t.note)}`);t.sent=1}
-  U=(await call('u','action=list')).tx.map(x=>({...x,sent:1}));saveU()}
+ if(m==='u'){for(const t of U.filter(x=>!x.sent)){await call('u',`action=add&id=${t.id}&date=${t.date}&type=${t.type}&amt=${t.amt}&cat=${encodeURIComponent(t.cat)}&note=${encodeURIComponent(t.note)}&meth=${t.meth||''}&acc=${t.acc||''}`);t.sent=1}
+  {const old=U;U=(await call('u','action=list')).tx.map(x=>{const o=old.find(z=>z.id===x.id)||{};return{...x,meth:x.meth||o.meth||'',acc:x.acc||o.acc||'',sent:1}});saveU()}}
  else if(m==='i'){for(const t of V.filter(x=>!x.sent)){await call('i',`action=add&id=${t.id}&date=${t.date}&src=${t.src}&amt=${t.amt}&note=${encodeURIComponent(t.note)}`);t.sent=1}
   V=(await call('i','action=list')).tx.map(x=>({...x,sent:1}));saveV()}
  else{const j=await call(m,''),jm=j.meth||[];S[m].paid=j.paid;if(j.base)M[m].base=j.base;if(j.last)S[m].last=j.last;
@@ -108,9 +119,11 @@ const invFrom=k=>V.filter(t=>t.src===k).reduce((a,t)=>a+t.amt,0),bal=()=>U.reduc
 async function addTx(type,cat){const a=Math.round(+$('amt').value*100)/100,note=$('note').value.trim();
  if(!(a>0))return umsg('Enter an amount first.');
  if(type==='W'&&a>bal())return umsg('Not enough balance for this withdrawal.');
- const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:nowStr(),type,amt:a,cat,note,sent:0};
+ if(type==='W'&&pm==='C'&&a>mTot().C+0.001)return umsg('Not enough cash balance for this withdrawal.');
+ if(type==='W'&&pm==='B'&&a>bankBal(ua)+0.001)return umsg('Not enough balance in '+ACC[ua]+' for this withdrawal.');
+ const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:nowStr(),type,amt:a,cat,note,meth:pm,acc:pm==='B'?ua:'',sent:0};
  U.push(t);saveU();draw();
- if(url){try{await call('u',`action=add&id=${t.id}&date=${t.date}&type=${type}&amt=${a}&cat=${encodeURIComponent(cat)}&note=${encodeURIComponent(note)}`);t.sent=1;saveU();msg('Sheet updated ✔')}catch(e){msg('Saved on this phone. It will sync later.')}}}
+ if(url){try{await call('u',`action=add&id=${t.id}&date=${t.date}&type=${type}&amt=${a}&cat=${encodeURIComponent(cat)}&note=${encodeURIComponent(note)}&meth=${t.meth}&acc=${t.acc}`);t.sent=1;saveU();msg('Sheet updated ✔')}catch(e){msg('Saved on this phone. It will sync later.')}}}
 async function delTx(id){U=U.filter(t=>t.id!==id);saveU();draw();if(url){try{await call('u','action=del&id='+id);msg('Sheet updated ✔')}catch(e){msg('Deleted here, but the sheet could not be reached.')}}}
 function chart(m){const c=M[m],N=c.N,T=tot(m),p=S[m].paid,X=d=>40+d/N*340,Y=v=>190-v/T*170;
  let s=0,ac='M'+X(0)+' '+Y(0),tg='';p.forEach((v,i)=>{if(v)s+=amt(m,i);ac+='L'+X(i+1)+' '+Y(s)});
@@ -139,39 +152,70 @@ function viewU(){const c=M.u,dep=U.filter(t=>t.type==='D').reduce((a,t)=>a+t.amt
  return `<h1>${c.title}</h1><div class="sub">${c.sub}</div>
  <div class="card"><div class="mut" style="text-align:center">Available balance</div><div class="big" style="color:${b>0?'var(--g)':'var(--ink)'}">${fmt('u',b)}</div>${(v=>v?`<div class="mut" style="text-align:center">after ${fmt('u',v)} moved to investments</div>`:'')(invFrom('u'))}
  <div class="stats" style="margin-top:8px"><div><b style="color:var(--g)">${fmt('u',dep)}</b><span>Deposited</span></div><div><b style="color:var(--r)">${fmt('u',wd)}</b><span>Withdrawn</span></div><div><b>${U.length}</b><span>Transactions</span></div></div></div>
- ${(t=>t?lastCard(fmt('u',t.amt),t.note?esc(t.note):'',t.date):'')(U.filter(t=>t.type==='D').slice(-1)[0])}<div class="card"><h2>New transaction</h2><input type="number" id="amt" inputmode="decimal" placeholder="Amount (₹)"><label>Note (optional)</label><input id="note" maxlength="60" placeholder="e.g. Salary bonus, Bike loan EMI">
+ ${(t=>t?lastCard(fmt('u',t.amt),[mlab(t),t.note&&esc(t.note)].filter(Boolean).join(' · '),t.date):'')(U.filter(t=>t.type==='D').slice(-1)[0])}<div class="card"><h2>New transaction</h2><label style="margin-top:0">Savings Method</label><div class="seg"><button data-um="C" class="${pm==='C'?'on':''}">${MT.C}</button><button data-um="B" class="${pm==='B'?'on':''}">${MT.B}</button></div><div id="uacc" class="seg" style="margin-top:8px;display:${pm==='B'?'grid':'none'}"><button data-ua="R" class="${ua==='R'?'on':''}">${ACC.R}</button><button data-ua="S" class="${ua==='S'?'on':''}">${ACC.S}</button></div><div class="mut" id="umh" style="margin:6px 0 10px">${umHint()}</div><input type="number" id="amt" inputmode="decimal" placeholder="Amount (₹)"><label>Note (optional)</label><input id="note" maxlength="60" placeholder="e.g. Salary bonus, Bike loan EMI">
  <button class="btn g" id="dep" style="width:100%;margin-top:12px;font-size:16px">＋ Deposit</button>
  <div class="mut" style="margin-top:12px">Withdraw for:</div><div class="wb"><button class="btn r" data-wc="Debt repayment">－ Debt repayment</button><button class="btn r" data-wc="Essential expense">－ Essential expense</button><button class="btn r" data-wc="Other">－ Other</button></div><div id="ust"></div></div>
  ${wd?`<div class="card"><h2>Where the money went</h2>${Object.keys(cat).map(k=>`<div class="row" style="padding:4px 0"><span>${esc(k)}</span><b style="color:var(--r)">${fmt('u',cat[k])}</b></div>`).join('')}</div>`:''}
  <div class="card">${ch}</div>
- <div class="card"><h2>History</h2>${U.length?U.slice().reverse().map(t=>`<div class="tx"><div><b style="color:${t.type==='D'?'var(--g)':'var(--r)'}">${t.type==='D'?'+':'−'}${fmt('u',t.amt)}</b><div class="mut">${esc(t.cat)}${t.note?' · '+esc(t.note):''}</div></div><div class="txr"><span class="mut">${t.date}</span><button class="x" data-del="${t.id}" title="Delete">✕</button></div></div>`).join(''):'<div class="mut">No transactions yet.</div>'}</div>
+ <div class="card"><h2>History</h2>${U.length?U.slice().reverse().map(t=>`<div class="tx"><div><b style="color:${t.type==='D'?'var(--g)':'var(--r)'}">${t.type==='D'?'+':'−'}${fmt('u',t.amt)}</b><div class="mut">${esc(t.cat)}${mlab(t)?' · '+mlab(t):''}${t.note?' · '+esc(t.note):''}</div></div><div class="txr"><span class="mut">${t.date}</span><button class="x" data-del="${t.id}" title="Delete">✕</button></div></div>`).join(''):'<div class="mut">No transactions yet.</div>'}</div>
  <div class="card">${sheetBox().replace('<label>','<label style="margin-top:0">')}</div>`}
+const ACC={R:'Raoof Bank A/c',S:'Shiya Bank A/c'};let ua=ls.get('ua')==='R'?'R':'S';
+const raoofBal=()=>U.reduce((a,t)=>t.meth==='B'&&t.acc==='R'?a+(t.type==='D'?+t.amt:-t.amt):a,0)+X.reduce((a,t)=>a+(t.to==='R'?+t.amt:0)-(t.from==='R'?+t.amt:0),0),bankBal=k=>k==='R'?raoofBal():mTot().B-raoofBal();
+const tl=c=>c==='C'?MT.C:c==='R'?'🏦 '+ACC.R:'🏦 '+ACC.S;
+const mlab=t=>t.meth==='B'?MT.B+' · '+ACC[t.acc==='R'?'R':'S']:t.meth==='C'?MT.C:'';
+const umHint=()=>'This deposit or withdrawal will be recorded as '+(pm==='B'?'Bank · '+ACC[ua]:'Cash')+'.';
 const savedOf=m=>S[m].paid.reduce((a,v,i)=>a+(v?amt(m,i):0),0);
 function totals(){const o={d:savedOf('d'),x:savedOf('x'),w:savedOf('w'),m:savedOf('m'),u:bal(),inv:V.reduce((a,t)=>a+t.amt,0),invC:V.filter(t=>'dxm'.indexOf(t.src)>=0).reduce((a,t)=>a+t.amt,0)};o.cnt=o.d+o.x+o.m;return o}
 const lastCard=(a,sub,d)=>a?`<div class="card row"><div><div class="mut">Last saved</div><div style="font-size:18px"><b>${a}</b>${sub?' · '+sub:''}</div></div><span class="mut">${d||''}</span></div>`:'';
 function lastBar(m){const p=S[m].paid;let L=S[m].last,i=L&&p[L.day-1]?L.day-1:-1;if(i<0){L=null;for(let k=p.length-1;k>=0;k--)if(p[k]){i=k;break}}
  return i<0?'':lastCard(fmt(m,amt(m,i)),M[m].unit+' '+(i+1)+(S[m].meth[i]?' · '+MT[S[m].meth[i]]:''),L?L.on:'')}
-const methodBar=()=>`<div class="card"><h2>Savings method</h2><div class="seg"><button data-pm="C" class="${pm==='C'?'on':''}">${MT.C}</button><button data-pm="B" class="${pm==='B'?'on':''}">${MT.B}</button></div><div class="mut" style="margin-top:8px">Days you mark saved will be recorded as ${pm==='B'?'Bank':'Cash'}.</div></div>`;
-const mTot=()=>{const r={C:0,B:0};for(const m of 'dxm')S[m].paid.forEach((v,i)=>{if(v)r[S[m].meth[i]==='B'?'B':'C']+=amt(m,i)});X.forEach(t=>{r[t.from]-=t.amt;r[t.to]+=t.amt});return r};
-function methodCard(){const b=mTot(),I=v=>fmt('d',v);
- return `<div class="card"><h2>💰 Savings method</h2><div class="stats" style="grid-template-columns:1fr 1fr"><div><b style="font-size:22px">${I(b.C)}</b><span>${MT.C} in hand</span></div><div><b style="font-size:22px">${I(b.B)}</b><span>${MT.B} balance</span></div></div>
- <label>Transfer money</label><select id="xdir"><option value="C">${MT.C} → ${MT.B}</option><option value="B">${MT.B} → ${MT.C}</option></select>
+const methodBar=()=>`<div class="card"><h2>Savings Method</h2><div class="seg"><button data-pm="C" class="${pm==='C'?'on':''}">${MT.C}</button><button data-pm="B" class="${pm==='B'?'on':''}">${MT.B}</button></div><div class="mut" style="margin-top:8px">Days you mark saved will be recorded as ${pm==='B'?'Bank':'Cash'}.</div></div>`;
+const bk=c=>c==='R'?'B':c;
+const mTot=()=>{const r={C:0,B:0};for(const m of 'dxm')S[m].paid.forEach((v,i)=>{if(v)r[S[m].meth[i]==='B'?'B':'C']+=amt(m,i)});X.forEach(t=>{r[bk(t.from)]-=t.amt;r[bk(t.to)]+=t.amt});U.forEach(t=>{if(t.meth==='B'||t.meth==='C')r[t.meth]+=t.type==='D'?+t.amt:-t.amt});return r};
+const uTot=()=>{const r={C:0,B:0};U.forEach(t=>{if(t.meth==='B'||t.meth==='C')r[t.meth]+=t.type==='D'?+t.amt:-t.amt});return r};
+function methodCard(){const b=mTot(),rb=raoofBal(),I=v=>fmt('d',v);
+ return `<div class="card"><h2>💰 Savings Method</h2><div class="stats" style="grid-template-columns:1fr 1fr"><div><b style="font-size:22px">${I(b.C)}</b><span>${MT.C} in hand</span></div><div><b style="font-size:22px">${I(b.B)}</b><span>${MT.B} balance</span></div></div>
+ <div class="mut" style="margin:12px 0 2px">Bank accounts</div><div class="lr"><span>${MT.B} · ${ACC.R}</span><b>${I(rb)}</b></div><div class="lr"><span>${MT.B} · ${ACC.S}</span><b>${I(b.B-rb)}</b></div><div class="mut" style="margin-top:6px">All other savings (Daily, Weekly, Monthly) are in ${ACC.S}.</div>
+ ${(u=>U.some(t=>t.meth)?`<div class="mut" style="margin-top:4px">Includes Unconditional Savings: ${MT.C} ${I(u.C)} · ${MT.B} ${I(u.B)}</div>`:'')(uTot())}
+ <label>Transfer money</label><select id="xdir"><option value="CB">${tl('C')} → ${tl('B')}</option><option value="BC">${tl('B')} → ${tl('C')}</option><option value="RB">${tl('R')} → ${tl('B')}</option><option value="BR">${tl('B')} → ${tl('R')}</option></select>
  <input type="number" id="xamt" inputmode="decimal" placeholder="Amount (₹)" style="margin-top:8px"><input id="xnote" maxlength="60" placeholder="Note (optional) e.g. UPI, bank deposit" style="margin-top:8px">
  <button class="btn g" id="xgo" style="width:100%;margin-top:10px">⇄ Transfer</button><div id="xst" class="mut" style="margin-top:6px"></div>
- ${X.length?'<div class="mut" style="margin:10px 0 2px">Recent transfers</div>'+X.slice(-5).reverse().map(t=>`<div class="tx"><div><b>${I(t.amt)}</b><div class="mut">${MT[t.from]} → ${MT[t.to]}${t.note?' · '+esc(t.note):''}</div></div><div class="txr"><span class="mut">${t.date}</span><button class="x" data-xd="${t.id}" title="Delete">✕</button></div></div>`).join(''):''}</div>`}
-async function addX(){const a=Math.round(+$('xamt').value*100)/100,f=$('xdir').value,b=mTot(),e=$('xst');
+ ${X.length?'<div class="mut" style="margin:10px 0 2px">Recent transfers</div>'+X.slice(-5).reverse().map(t=>`<div class="tx"><div><b>${I(t.amt)}</b><div class="mut">${tl(t.from)} → ${tl(t.to)}${t.note?' · '+esc(t.note):''}</div></div><div class="txr"><span class="mut">${t.date}</span><button class="x" data-xd="${t.id}" title="Delete">✕</button></div></div>`).join(''):''}</div>`}
+async function addX(){const a=Math.round(+$('xamt').value*100)/100,v=$('xdir').value,f=v[0],to=v[1],b=mTot(),e=$('xst'),av=f==='C'?b.C:f==='R'?raoofBal():b.B-raoofBal();
  if(!(a>0))return e.textContent='Enter an amount first.';
- if(a>b[f])return e.textContent='Not enough '+(f==='C'?'cash':'bank')+' balance for this transfer.';
- const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:nowStr(),from:f,to:f==='C'?'B':'C',amt:a,note:$('xnote').value.trim(),sent:0};X.push(t);saveX();draw();
+ if(a>av+0.001)return e.textContent='Not enough balance in '+tl(f).replace(/^\S+ /,'')+' for this transfer.';
+ const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:nowStr(),from:f,to:to,amt:a,note:$('xnote').value.trim(),sent:0};X.push(t);saveX();draw();
  if(url){try{await callG('t',`action=add&id=${t.id}&date=${t.date}&from=${t.from}&to=${t.to}&amt=${a}&note=${encodeURIComponent(t.note)}`);t.sent=1;saveX()}catch(e){}}}
+const Q=[
+ {m:"ഇന്ന് സേവ് ചെയ്യുന്ന ചെറിയ തുകയാണ് നാളത്തെ വലിയ സുരക്ഷ.",e:"The small amount you save today becomes tomorrow's big security."},
+ {m:"ചെലവാക്കിയ ശേഷം ബാക്കിയുള്ളത് സേവ് ചെയ്യരുത്; സേവ് ചെയ്ത ശേഷം ബാക്കിയുള്ളത് ചെലവാക്കുക.",e:"Do not save what is left after spending; spend what is left after saving.",a:"Warren Buffett"},
+ {m:"തുള്ളി തുള്ളിയായി ചേർന്നാൽ പെരുവെള്ളമാകും; പൈസ പൈസയായി ചേർന്നാൽ വലിയ സമ്പാദ്യമാകും.",e:"Drop by drop a flood is made; paisa by paisa, great savings are built."},
+ {m:"ഒരു രൂപ സേവ് ചെയ്യുന്നത് ഒരു രൂപ സമ്പാദിക്കുന്നതിന് തുല്യമാണ്.",e:"A penny saved is a penny earned.",a:"Benjamin Franklin"},
+ {m:"ചെറിയ ചെലവുകളെ സൂക്ഷിക്കുക; ചെറിയൊരു ചോർച്ച വലിയ കപ്പലിനെയും മുക്കിക്കളയും.",e:"Beware of little expenses; a small leak will sink a great ship.",a:"Benjamin Franklin"},
+ {m:"പണം നല്ലൊരു സേവകനാണ്, പക്ഷേ മോശം യജമാനനാണ്.",e:"Money is a good servant but a bad master.",a:"Proverb"},
+ {m:"ഇന്നത്തെ ചെറിയ ത്യാഗം നാളത്തെ വലിയ സ്വാതന്ത്ര്യമാണ്.",e:"Today's small sacrifice is tomorrow's great freedom."},
+ {m:"അത്യാവശ്യ ഘട്ടത്തിൽ മറ്റുള്ളവരെ ആശ്രയിക്കേണ്ടി വരാതിരിക്കാനാണ് സമ്പാദ്യം.",e:"Savings exist so you never have to depend on others in an emergency."},
+ {m:"ശീലമാണ് സമ്പത്തിൻ്റെ അടിത്തറ — മുടങ്ങാതെ ഇന്നും സേവ് ചെയ്യൂ.",e:"Habit is the foundation of wealth — save today without fail."},
+ {m:"പണം ഉണ്ടാക്കാൻ കഴിവ് വേണം; സൂക്ഷിക്കാൻ അച്ചടക്കം വേണം.",e:"Earning money takes skill; keeping it takes discipline."},
+ {m:"ഓരോ ദിവസത്തെ സേവിംഗും ₹2,12,683 ലക്ഷ്യത്തിലേക്കുള്ള ഒരു ചുവടാണ്.",e:"Every day's saving is one step toward your ₹2,12,683 goal."},
+ {m:"സമയമാണ് ഏറ്റവും വലിയ നിക്ഷേപം — ഇന്ന് തുടങ്ങിയാൽ നാളെ നിങ്ങൾ നന്ദി പറയും.",e:"Time is the best investment — start today and your future self will thank you."},
+ {m:"കടമില്ലാത്ത ജീവിതമാണ് ഏറ്റവും വലിയ സമാധാനം.",e:"A life without debt is the greatest peace of mind."},
+ {m:"വരുമാനം കൂടുന്നതിനൊപ്പം ചെലവും നിയന്ത്രിച്ചാൽ മാത്രമേ സമ്പത്ത് വളരൂ.",e:"Wealth grows only when you control spending as income rises."},
+ {m:"ആവശ്യങ്ങൾക്ക് ചെലവാക്കുക, ആഗ്രഹങ്ങൾക്ക് കാത്തിരിക്കുക — സമ്പാദ്യം വളരും.",e:"Spend on needs, wait on wants — and your savings will grow."}];
+let qi=Math.floor(Math.random()*Q.length);
+const qHtml=q=>`<div class="qm">${q.m}</div><div class="qe">${q.e}</div>${q.a?`<div class="qa">— ${q.a}</div>`:''}`;
+const quoteCard=()=>`<div class="qc" id="qc"><div class="qk">💡 സമ്പാദ്യ ചിന്തകൾ</div><div id="qbody">${qHtml(Q[qi])}</div></div>`;
+function nextQ(){qi=(qi+1)%Q.length;const b=$('qbody');if(!b)return;b.classList.remove('qin');b.classList.add('qout');
+ setTimeout(()=>{const e=$('qbody');if(!e)return;e.innerHTML=qHtml(Q[qi]);e.classList.remove('qout');void e.offsetWidth;e.classList.add('qin')},350)}
+setInterval(()=>{if(!cur&&!document.hidden)nextQ()},7000);
 function home(){const o=totals(),rem=Math.max(0,TARGET-o.cnt),n=new Date(),dl=Math.max(0,Math.ceil((Date.UTC(2027,11,10)-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5)),I=v=>fmt('d',v);
  const cards=Object.keys(M).map(m=>{const c=M[m],ms=c.t==='c'?missed(m).length:0,line=c.t==='c'?fmt(m,savedOf(m))+' saved':m==='u'?fmt('u',bal())+' balance':fmt('i',o.inv)+' invested';
   return `<button class="hc" data-t="${m}" style="background:linear-gradient(135deg,${c.ac},${c.ac2})"><span>${c.tab[2]}</span><b>${c.title}</b><small>${line}</small>${ms?`<em>⚠ ${ms} missed</em>`:''}</button>`}).join('');
- return `<div class="row" style="justify-content:flex-start;margin-top:6px"><img src="icon-192.png" alt="" width="48" height="48" style="border-radius:13px;box-shadow:0 4px 12px #0003"><h1 style="font-size:30px;margin:0">Savings Tracker</h1></div><div class="sub">Yearly target ₹2,00,000+ · started 10 Dec 2026</div>
- <div class="grid2">${cards}</div>${methodCard()}
- <div class="card"><h2>Total savings details</h2><div class="mut" style="text-align:center">Total saved toward target</div><div class="big gold">${I(o.cnt)}</div>
- <div class="pb" style="margin-top:6px"><i style="width:${Math.min(100,o.cnt/TARGET*100)}%"></i></div><div class="mut" style="text-align:right;margin:4px 0 12px">${(o.cnt/TARGET*100).toFixed(1)}% of ₹2,00,000+</div>
- <div class="stats"><div><b>${I(TARGET)}+</b><span>Yearly target</span></div><div><b>${I(rem)}</b><span>Remaining</span></div><div><b>${dl}</b><span>Days left</span></div></div>
+ return `<div class="row" style="justify-content:flex-start;margin-top:6px"><img src="icon-192.png" alt="" width="48" height="48" style="border-radius:13px;box-shadow:0 4px 12px #0003"><h1 style="font-size:30px;margin:0">Savings Tracker</h1></div><div class="sub">Yearly target ₹2,12,683 · started 10 Dec 2026</div>
+ ${quoteCard()}<div class="grid2">${cards}</div>${methodCard()}
+ <div class="card"><h2>Total Savings Details</h2><div class="mut" style="text-align:center">Total saved toward target</div><div class="big gold">${I(o.cnt)}</div>
+ <div class="pb" style="margin-top:6px"><i style="width:${Math.min(100,o.cnt/TARGET*100)}%"></i></div><div class="mut" style="text-align:right;margin:4px 0 12px">${(o.cnt/TARGET*100).toFixed(1)}% of ₹2,12,683</div>
+ <div class="stats"><div><b>${I(TARGET)}</b><span>Yearly target</span></div><div><b>${I(rem)}</b><span>Remaining</span></div><div><b>${dl}</b><span>Days left</span></div></div>
  <div class="stats" style="margin-top:12px"><div><b style="color:var(--g)">${I(o.inv)}</b><span>Invested</span></div><div><b>${I(Math.max(0,o.cnt-o.invC))}</b><span>Not invested</span></div><div><b>${rem>0&&dl>0?I(Math.ceil(rem/dl)):'—'}</b><span>Needed / day</span></div></div>
  <div class="mut" style="margin:14px 0 2px">Counted in target</div>
  <div class="lr"><span>Daily INR Savings (365 Days Challenge)</span><b>${I(o.d)}</b></div><div class="lr"><span>Weekly INR Savings</span><b>${I(o.x)}</b></div><div class="lr"><span>Monthly INR Savings</span><b>${I(o.m)}</b></div>
@@ -201,10 +245,10 @@ const backBar=()=>'<button class="back" data-t="">← Back</button>';
 const bindT=()=>{const a=$('app');a.querySelectorAll('[data-t]').forEach(e=>e.onclick=()=>go(e.dataset.t));a.querySelectorAll('[data-pm]').forEach(e=>e.onclick=()=>{pm=e.dataset.pm;ls.set('pm',pm);draw()});a.querySelectorAll('[data-xd]').forEach(e=>e.onclick=()=>{const id=e.dataset.xd;X=X.filter(t=>t.id!==id);saveX();draw();if(url)callG('t','action=del&id='+id).catch(()=>{})});if($('xgo'))$('xgo').onclick=addX};
 function draw(){const a=$('app'),R=document.documentElement.style,c=M[cur]||{ac:'#6366f1',ac2:'#ec4899'};
  R.setProperty('--ac',c.ac);R.setProperty('--ac2',c.ac2);R.setProperty('--acA',c.ac+'59');R.setProperty('--ac2A',c.ac2+'44');
- if(!cur){a.innerHTML=home();bindT();return}
+ if(!cur){a.innerHTML=home();bindT();if($('qc'))$('qc').onclick=nextQ;return}
  a.innerHTML=backBar()+(cur==='u'?viewU():cur==='i'?viewI():view(cur));bindT();
  
- if(cur==='u'){$('dep').onclick=()=>addTx('D','Savings');a.querySelectorAll('[data-wc]').forEach(e=>e.onclick=()=>addTx('W',e.dataset.wc));a.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{if(confirm('Delete this transaction?'))delTx(e.dataset.del)});return}
+ if(cur==='u'){a.querySelectorAll('[data-um]').forEach(e=>e.onclick=()=>{pm=e.dataset.um;ls.set('pm',pm);a.querySelectorAll('[data-um]').forEach(b=>b.classList.toggle('on',b.dataset.um===pm));$('uacc').style.display=pm==='B'?'grid':'none';$('umh').textContent=umHint()});a.querySelectorAll('[data-ua]').forEach(e=>e.onclick=()=>{ua=e.dataset.ua;ls.set('ua',ua);a.querySelectorAll('[data-ua]').forEach(b=>b.classList.toggle('on',b.dataset.ua===ua));$('umh').textContent=umHint()});$('dep').onclick=()=>addTx('D','Savings');a.querySelectorAll('[data-wc]').forEach(e=>e.onclick=()=>addTx('W',e.dataset.wc));a.querySelectorAll('[data-del]').forEach(e=>e.onclick=()=>{if(confirm('Delete this transaction?'))delTx(e.dataset.del)});return}
  if(cur==='i'){$('iadd').onclick=addInv;a.querySelectorAll('[data-vdel]').forEach(e=>e.onclick=()=>{if(confirm('Delete this transfer?'))delInv(e.dataset.vdel)});return}
  a.querySelectorAll('[data-i]').forEach(e=>e.onclick=()=>toggle(cur,+e.dataset.i));
  $('cash').oninput=e=>{const v=+e.target.value,r=v>0?suggest(cur,v):null;$('sg').innerHTML=r&&r.pick.length?`<div style="font-size:14px">You can mark: <b>${r.pick.map(i=>i+1).sort((a,b)=>a-b).join(', ')}</b><br>Total ${fmt(cur,v-r.left)} · Cash left ${fmt(cur,r.left)}</div><button class="btn" id="ap" style="margin-top:10px">Mark these as saved ✓</button>`:(v>0?'<span class="mut">Nothing fits this amount.</span>':'');if($('ap'))$('ap').onclick=()=>applyPick(cur,r.pick)};
