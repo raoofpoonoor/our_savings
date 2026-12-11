@@ -56,7 +56,7 @@ const M={
  w:{t:'c',k:'paidW',sk:'st2W',N:52,base:1,c:'SAR ',loc:'en-US',unit:'Week',units:'weeks',step:'week',now:'This week',ac:'#f97316',ac2:'#fbbf24',tab:['Weekly SAR','Savings','📅'],title:'Weekly SAR Savings',sub:'Week N → SAR N  ·  SAR 1 to SAR 52',q:'t=w&'},
  m:{t:'c',k:'paidM',sk:'st2M',N:12,base:1000,c:'₹',loc:'en-IN',unit:'Month',units:'months',step:'month',now:'This month',ac:'#2563eb',ac2:'#38bdf8',tab:['Monthly INR','Savings','🗓️'],title:'Monthly INR Savings',sub:'Month N → ₹N × 1,000  ·  ₹1,000 to ₹12,000',q:'t=m&'},
  u:{t:'u',c:'₹',loc:'en-IN',ac:'#e11d48',ac2:'#fb7185',tab:['Unconditional','Savings','🛟'],title:'Unconditional Savings',sub:'Save any amount, any time — withdraw for debts & urgent expenses',q:'t=u&'},
- i:{t:'i',c:'₹',loc:'en-IN',ac:'#ca8a04',ac2:'#facc15',tab:['Investment','Transfers','📈'],title:'Investment',sub:'Record money moved from your savings into investments',q:'t=i&'}};
+ i:{t:'i',c:'₹',loc:'en-IN',ac:'#ca8a04',ac2:'#facc15',tab:['Investment','Transfers','📈'],title:'Investment',sub:'Move money from Weekly INR or Unconditional Savings into investments',q:'t=i&'}};
 const SRC={d:'Daily INR Savings (365 Days Challenge)',x:'Weekly INR Savings',w:'Weekly SAR Savings',m:'Monthly INR Savings',u:'Unconditional Savings'};
 const $=id=>document.getElementById(id);
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
@@ -104,7 +104,7 @@ function suggest(m,cash){const p=S[m].paid,t=idx(m),N=M[m].N,fut=[];
  return{pick,left}}
 async function applyPick(m,pick){pick.forEach(i=>{S[m].paid[i]=1;S[m].meth[i]=pm});if(pick.length)S[m].last={day:pick[pick.length-1]+1,on:nowStr()};save(m);draw();
  if(url){try{for(const i of pick)await call(m,`day=${i+1}&paid=1&meth=${S[m].meth[i]||''}`);msg('Sheet updated ✔')}catch(e){msg('Could not reach the sheet (saved on this phone)')}}}
-const bal=()=>U.reduce((a,t)=>a+(t.type==='D'?t.amt:-t.amt),0);
+const invFrom=k=>V.filter(t=>t.src===k).reduce((a,t)=>a+t.amt,0),bal=()=>U.reduce((a,t)=>a+(t.type==='D'?t.amt:-t.amt),0)-invFrom('u'),availOf=k=>k==='u'?bal():savedOf('x')-invFrom('x');
 async function addTx(type,cat){const a=Math.round(+$('amt').value*100)/100,note=$('note').value.trim();
  if(!(a>0))return umsg('Enter an amount first.');
  if(type==='W'&&a>bal())return umsg('Not enough balance for this withdrawal.');
@@ -132,12 +132,12 @@ function view(m){const c=M[m],p=S[m].paid,T=tot(m);let s=0,n=0;p.forEach((v,i)=>
  <div class="card"><div id="grid" class="${c.step==='month'?'mo':''}">${p.map((v,i)=>`<button class="d ${v?'on':i+1<t?'miss':''} ${i+1===t&&!v?'today':''}" data-i="${i}">${v?'✓':i+1}<small>${fmt(m,amt(m,i))}</small>${c.step==='month'?`<small>${dt(m,i)}</small>`:''}</button>`).join('')}</div><div class="mut" style="margin-top:10px">Tap any ${c.unit.toLowerCase()} in any order to mark it saved. Tap again to undo.</div></div>
  <div class="card"><label>Challenge start date</label><input type="date" id="sd" value="${S[m].start}">${sheetBox()}</div>`;return h}
 const sheetBox=()=>`<div id="st" class="mut" style="margin-top:8px">☁ Auto-synced with Google Sheet</div>`;
-function viewU(){const c=M.u,dep=U.filter(t=>t.type==='D').reduce((a,t)=>a+t.amt,0),wd=U.filter(t=>t.type==='W').reduce((a,t)=>a+t.amt,0),b=dep-wd,cat={};
+function viewU(){const c=M.u,dep=U.filter(t=>t.type==='D').reduce((a,t)=>a+t.amt,0),wd=U.filter(t=>t.type==='W').reduce((a,t)=>a+t.amt,0),b=bal(),cat={};
  U.filter(t=>t.type==='W').forEach(t=>cat[t.cat]=(cat[t.cat]||0)+t.amt);
  let run=0;const pts=U.map(t=>run+=(t.type==='D'?t.amt:-t.amt)),mx=Math.max(1,...pts);
  const ch=pts.length>1?`<svg viewBox="0 0 400 160"><path d="${pts.map((v,i)=>(i?'L':'M')+(20+i/(pts.length-1)*360)+' '+(140-v/mx*120)).join('')}" fill="none" stroke="${c.ac2}" stroke-width="3"/><text x="20" y="12" font-size="9" fill="#5b6f61">Balance over time (max ${fmt('u',mx)})</text></svg>`:'<div class="mut">Add a few transactions to see your balance chart.</div>';
  return `<h1>${c.title}</h1><div class="sub">${c.sub}</div>
- <div class="card"><div class="mut" style="text-align:center">Available balance</div><div class="big" style="color:${b>0?'var(--g)':'var(--ink)'}">${fmt('u',b)}</div>
+ <div class="card"><div class="mut" style="text-align:center">Available balance</div><div class="big" style="color:${b>0?'var(--g)':'var(--ink)'}">${fmt('u',b)}</div>${(v=>v?`<div class="mut" style="text-align:center">after ${fmt('u',v)} moved to investments</div>`:'')(invFrom('u'))}
  <div class="stats" style="margin-top:8px"><div><b style="color:var(--g)">${fmt('u',dep)}</b><span>Deposited</span></div><div><b style="color:var(--r)">${fmt('u',wd)}</b><span>Withdrawn</span></div><div><b>${U.length}</b><span>Transactions</span></div></div></div>
  ${(t=>t?lastCard(fmt('u',t.amt),t.note?esc(t.note):'',t.date):'')(U.filter(t=>t.type==='D').slice(-1)[0])}<div class="card"><h2>New transaction</h2><input type="number" id="amt" inputmode="decimal" placeholder="Amount (₹)"><label>Note (optional)</label><input id="note" maxlength="60" placeholder="e.g. Salary bonus, Bike loan EMI">
  <button class="btn g" id="dep" style="width:100%;margin-top:12px;font-size:16px">＋ Deposit</button>
@@ -183,7 +183,7 @@ function viewI(){const c=M.i,tot=V.reduce((a,t)=>a+t.amt,0),by={};V.forEach(t=>b
  <div class="card"><div class="mut" style="text-align:center">Total moved to investments</div><div class="big" style="color:var(--g)">${fmt('i',tot)}</div>
  <div class="stats" style="margin-top:8px"><div><b>${V.length}</b><span>Transfers</span></div><div><b>${V.length?sorted[0].date:'—'}</b><span>Last transfer</span></div><div><b>${V.length?fmt('i',tot/V.length):'—'}</b><span>Average</span></div></div></div>
  ${(t=>t?lastCard(fmt('i',t.amt),esc(SRC[t.src]||t.src),t.date):'')(sorted[0])}<div class="card"><h2>Record a transfer</h2><input type="number" id="iamt" inputmode="decimal" placeholder="Amount moved (₹)">
- <label>Moved from</label><select id="isrc">${Object.keys(SRC).map(k=>`<option value="${k}">${SRC[k]}</option>`).join('')}</select>
+ <label>Moved from</label><select id="isrc">${['x','u'].map(k=>`<option value="${k}">${SRC[k]}</option>`).join('')}</select><div class="mut" style="margin-top:6px">Available: ${SRC.x} ${fmt('i',Math.max(0,availOf('x')))} · ${SRC.u} ${fmt('i',Math.max(0,availOf('u')))}</div>
  <label>Invested in (optional)</label><input id="inote" maxlength="60" placeholder="e.g. Gold, Mutual fund SIP, Fixed deposit">
  <label>Date</label><input type="date" id="idate" value="${nowStr()}">
  <button class="btn g" id="iadd" style="width:100%;margin-top:12px;font-size:16px">＋ Record transfer</button><div id="ust"></div></div>
@@ -191,6 +191,8 @@ function viewI(){const c=M.i,tot=V.reduce((a,t)=>a+t.amt,0),by={};V.forEach(t=>b
  <div class="card"><h2>History</h2>${sorted.length?sorted.map(t=>`<div class="tx"><div><b style="color:var(--g)">${fmt('i',t.amt)}</b><div class="mut">${esc(SRC[t.src]||t.src)}${t.note?' → '+esc(t.note):''}</div></div><div class="txr"><span class="mut">${t.date}</span><button class="x" data-vdel="${t.id}" title="Delete">✕</button></div></div>`).join(''):'<div class="mut">No transfers recorded yet.</div>'}</div>
  <div class="card">${sheetBox().replace('<label>','<label style="margin-top:0">')}</div>`}
 async function addInv(){const a=Math.round(+$('iamt').value*100)/100;if(!(a>0))return umsg('Enter an amount first.');
+ const sk=$('isrc').value,av=availOf(sk);if(sk!=='x'&&sk!=='u')return umsg('Choose Weekly or Unconditional Savings.');
+ if(a>av+0.001)return umsg('Not enough balance in '+SRC[sk]+'. Available: '+fmt('i',Math.max(0,av)));
  const t={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:$('idate').value||nowStr(),src:$('isrc').value,amt:a,note:$('inote').value.trim(),sent:0};
  V.push(t);saveV();draw();
  if(url){try{await call('i',`action=add&id=${t.id}&date=${t.date}&src=${t.src}&amt=${a}&note=${encodeURIComponent(t.note)}`);t.sent=1;saveV();msg('Sheet updated ✔')}catch(e){msg('Saved on this phone. It will sync later.')}}}
