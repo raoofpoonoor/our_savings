@@ -2,7 +2,7 @@
  "name": "Savings Tracker – Daily INR Savings",
  "short_name": "Savings",
  "description": "Daily INR Savings (365 Days Challenge)",
- "start_url": "./savings-tracker.html",
+ "start_url": "./index.html",
  "scope": "./",
  "display": "standalone",
  "orientation": "portrait",
